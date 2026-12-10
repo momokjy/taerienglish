@@ -2,7 +2,9 @@
 
 import { onRoute } from './core/nav.js';
 import { FAST } from './core/speech.js';
-import { startScreen, homeScreen, unitScreen, stickerScreen } from './screens/home.js';
+import { startScreen, homeScreen, unitScreen } from './screens/home.js';
+import { stickerScreen } from './screens/stickers.js';
+import { closetScreen } from './screens/closet.js';
 import { playScreen } from './screens/play.js';
 import { parentScreen } from './screens/parent.js';
 
@@ -20,6 +22,7 @@ function route() {
   if (a === 'unit') unitScreen(b);
   else if (a === 'play') playScreen(b, +c || 0);
   else if (a === 'stickers') stickerScreen();
+  else if (a === 'closet') closetScreen();
   else if (a === 'parent') parentScreen();
   else homeScreen();
 }

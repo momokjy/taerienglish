@@ -40,8 +40,12 @@ export default async function listen(ctx, act) {
     markAnswer(right);
     const extra = (c) => ({ char: c._char ? charName(c._char) : '' });
     const q = wordText(act.q || 'Where is the {t}?', ans, extra(right));
-    const ask = () => buddy.say(q);
+    const ask = () => {
+      if (ans.sound) sfx.animal(ans.id);
+      return buddy.say(q);
+    };
     ctx.setPrompt(ask);
+    if (ans.sound) sfx.animal(ans.id);
     ctx.talk(buddy, q);
 
     let wrong = 0;
@@ -54,7 +58,8 @@ export default async function listen(ctx, act) {
         sfx.ding();
         burstAt(right);
         buddy.play('jump');
-        await ctx.say(buddy, `${pick(PRAISE)} ${wordText(act.ok || '{T}!', ans, extra(right))}`);
+        await ctx.say(buddy, pick(PRAISE));
+        await ctx.say(buddy, wordText(act.ok || '{T}!', ans, extra(right)));
         break;
       }
       wrong++;

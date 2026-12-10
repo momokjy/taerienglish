@@ -4,10 +4,10 @@
 
 import { h, shuffle, pick, cap } from '../core/util.js';
 import { sfx } from '../core/sfx.js';
-import { burst, PRAISE, markAnswer } from '../core/ui.js';
+import { burst, PRAISE, markAnswer, renderIcon } from '../core/ui.js';
 import { PARTS } from '../characters.js';
 
-const ICON = { head: '🙆', eyes: '👀', ears: '👂', nose: '👃', mouth: '👄', hands: '🙌', tummy: '🌀', feet: '🦶' };
+const ICON = { head: 'head', eyes: 'eyes', ears: 'ears', nose: 'nose', mouth: 'mouth', hands: 'hands', tummy: 'tummy', feet: 'feet' };
 
 function glowAt(buddy, part) {
   const p = buddy.partPoint(part);
@@ -20,6 +20,7 @@ function glowAt(buddy, part) {
 export default async function touch(ctx, act) {
   const parts = act.parts || Object.keys(PARTS);
   const { buddy, main } = ctx.layout({ size: 'xl', center: true, forceSvg: true });
+  buddy._customTap = true;
   buddy.el.classList.add('touchable');
   let onTap = null;
   buddy.art.addEventListener('click', (e) => onTap?.(e));
@@ -27,7 +28,7 @@ export default async function touch(ctx, act) {
   if (act.mode === 'explore') {
     const chips = h('div', { class: 'chips' });
     const chipOf = {};
-    parts.forEach((p) => chips.append((chipOf[p] = h('div', { class: 'chip' }, h('span', { class: 'emo' }, ICON[p] || '⭐')))));
+    parts.forEach((p) => chips.append((chipOf[p] = h('div', { class: 'chip' }, renderIcon(ICON[p] || 'star')))));
     main.append(chips);
     const found = new Set();
     let all;
@@ -58,7 +59,8 @@ export default async function touch(ctx, act) {
     await ctx.$(allP);
     nudge.stop();
     onTap = null;
-    await ctx.say(buddy, pick(PRAISE) + ' You found them all!');
+    await ctx.say(buddy, pick(PRAISE));
+    await ctx.say(buddy, 'You found them all!');
     return;
   }
 
@@ -78,7 +80,6 @@ export default async function touch(ctx, act) {
     let busy = false;
     onTap = async (e) => {
       if (busy) return;
-      // forgiving: close enough to the asked part counts, even if another part is nearer
       const got = buddy.distTo(part, e.clientX, e.clientY) <= 24 ? part : buddy.partAt(e.clientX, e.clientY, parts);
       if (!got) return;
       if (got === part) {
@@ -93,7 +94,9 @@ export default async function touch(ctx, act) {
       buddy.play('shake', 500);
       wrong++;
       if (wrong >= 2) glowAt(buddy, part);
-      await ctx.talk(buddy, `That's my ${PARTS[got].word}! ${q}`);
+      await ctx.talk(buddy, `That's my ${PARTS[got].word}!`);
+      await ctx.wait(150);
+      await ctx.talk(buddy, q);
       busy = false;
     };
     ctx.talk(buddy, q);
@@ -102,9 +105,10 @@ export default async function touch(ctx, act) {
     nudge.stop();
     onTap = null;
     buddy.play('jump');
-    await ctx.say(buddy, `${pick(PRAISE)} My ${P.word}!`);
+    await ctx.say(buddy, pick(PRAISE));
+    await ctx.say(buddy, `My ${P.word}!`);
     if (act.yours) {
-      const big = h('div', { class: 'your-turn emo' }, ICON[part] || '👆');
+      const big = h('div', { class: 'your-turn' }, renderIcon(ICON[part] || 'hand'));
       main.replaceChildren(big);
       await ctx.say(buddy, `Now touch your ${P.word}!`);
       await ctx.wait(2200);

@@ -38,16 +38,18 @@ export default async function balloons(ctx, act) {
         const r2 = picked.getBoundingClientRect();
         picked.classList.add('popped');
         sfx.pop();
-        burst(r2.left + r2.width / 2, r2.top + r2.height * 0.35, { emojis: ['✨', '💥', '⭐'], n: 10 });
+        burst(r2.left + r2.width / 2, r2.top + r2.height * 0.35, { n: 10 });
         buddy.play('jump');
-        await ctx.say(buddy, `${pick(PRAISE)} ${wordText('{T}!', ans)}`);
+        await ctx.say(buddy, pick(PRAISE));
+        await ctx.say(buddy, wordText('{T}!', ans));
         break;
       }
       wrong++;
       sfx.boing();
       shake(picked);
-      await ctx.say(buddy, wordText("That's {t}!", picked._v) + ' ' + q);
+      await ctx.say(buddy, wordText("That's {t}!", picked._v));
       if (wrong >= 2) right.classList.add('glow');
+      await ctx.say(buddy, q);
     }
     await ctx.wait(300);
   }

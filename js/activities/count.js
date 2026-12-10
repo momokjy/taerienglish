@@ -1,14 +1,17 @@
-// COUNT: tap each thing to count it out loud, then answer "How many?".
+// COUNT: tap each thing to count it out loud, then answer "How many?" while keeping the items visible!
 
 import { h, shuffle, cap, NUM, rand, flash } from '../core/util.js';
 import { sfx } from '../core/sfx.js';
-import { choose, wiggle, shake, burstAt, numberArt, pointAt, markAnswer } from '../core/ui.js';
+import { choose, wiggle, shake, burstAt, numberArt, pointAt, markAnswer, visual } from '../core/ui.js';
 import { W } from '../content/vocab.js';
 
 export default async function count(ctx, act) {
   const { buddy, main } = ctx.layout();
+  const stage = h('div', { class: 'count-stage' });
   const field = h('div', { class: 'count-field' });
-  main.append(field);
+  const choices = h('div', { class: 'count-choices' });
+  stage.append(field, choices);
+  main.append(stage);
 
   for (let r = 0; r < act.rounds.length; r++) {
     ctx.dots(r, act.rounds.length);
@@ -17,12 +20,13 @@ export default async function count(ctx, act) {
     const n = rd.n;
     const word = (k) => (k === 1 ? v.t : v.pl || v.t);
     field.className = 'count-field' + (n > 6 ? ' many' : '');
+    choices.replaceChildren();
     let k = 0;
     let tok = 0;
     let counted;
     const countedP = new Promise((res) => (counted = res));
     const things = Array.from({ length: n }, () => {
-      const b = h('button', { class: 'thing', type: 'button', style: { '--r': rand(-12, 12).toFixed(0) + 'deg' } }, h('span', { class: 'emo' }, v.e));
+      const b = h('button', { class: 'thing', type: 'button', style: { '--r': rand(-12, 12).toFixed(0) + 'deg' } }, visual(v));
       b.addEventListener('click', async () => {
         if (ctx.dead) return;
         const my = ++tok;
@@ -66,6 +70,7 @@ export default async function count(ctx, act) {
     await ctx.say(buddy, `${cap(NUM[n])} ${word(n)}!`);
 
     if (act.ask !== false && rd.ask !== false) {
+      field.classList.add('compact');
       const opts = shuffle([...new Set([n - 1, n, n + 1].map((x) => (x < 1 ? n + 2 : x > 10 ? n - 2 : x)))]);
       const cards = opts.map((x) => {
         const c = h('button', { class: 'card num-card', type: 'button' }, numberArt(x));
@@ -74,7 +79,7 @@ export default async function count(ctx, act) {
         return c;
       });
       const panel = h('div', { class: 'grid choices g' + cards.length }, ...cards);
-      field.replaceChildren(panel);
+      choices.replaceChildren(panel);
       const q = `How many ${word(2)}?`;
       ctx.setPrompt(() => buddy.say(q));
       await ctx.say(buddy, q);
@@ -94,8 +99,9 @@ export default async function count(ctx, act) {
         wrong++;
         sfx.boing();
         shake(picked);
-        await ctx.say(buddy, `${cap(NUM[picked._n])}? Hmm... ${q}`);
+        await ctx.say(buddy, `${cap(NUM[picked._n])}? Hmm...`);
         if (wrong >= 2) cards.find((c) => c._n === n).classList.add('glow');
+        await ctx.say(buddy, q);
       }
     }
     await ctx.wait(300);

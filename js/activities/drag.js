@@ -7,7 +7,8 @@
 import { h, shuffle, sample, pick, cap, NUM, isOver, flash } from '../core/util.js';
 import { sfx } from '../core/sfx.js';
 import { draggable } from '../core/drag.js';
-import { wiggle, flyTo, burstAt, dragHint, PRAISE, markAnswer } from '../core/ui.js';
+import { wiggle, flyTo, burstAt, dragHint, PRAISE, markAnswer, visual } from '../core/ui.js';
+import { uiIcon } from '../core/art.js';
 import { W, wordText } from '../content/vocab.js';
 
 function toyBox() {
@@ -15,13 +16,13 @@ function toyBox() {
     'div',
     { class: 'toybox' },
     h('div', { class: 'toybox-lid' }),
-    h('div', { class: 'toybox-body' }, h('span', { class: 'emo' }, '⭐')),
+    h('div', { class: 'toybox-body' }, uiIcon('star')),
   );
 }
 
 export default async function drag(ctx, act) {
   const mode = act.mode || 'eat';
-  const { buddy, main } = ctx.layout({ size: mode === 'box' ? 'm' : 'l', forceSvg: mode === 'wear' });
+  const { buddy, main } = ctx.layout({ size: mode === 'box' ? 'm' : 'l', forceSvg: mode === 'wear', hideOutfit: mode === 'wear' });
   const tray = h('div', { class: 'tray' });
   const box = mode === 'box' ? toyBox() : null;
   if (box) main.append(box);
@@ -30,7 +31,7 @@ export default async function drag(ctx, act) {
   const target = box || buddy.art;
 
   const pool = (act.pool || act.rounds.map((r) => r.want)).map((id) => W[id]);
-  let remaining = act.all ? shuffle(pool) : null; // clean-up: everything on the floor at once
+  let remaining = act.all ? shuffle(pool) : null;
   const plan = act.all ? remaining.slice(0, act.rounds?.length || remaining.length) : act.rounds.map((r) => ({ ...r, want: W[r.want] }));
 
   if (act.intro) await ctx.say(buddy, act.intro);
@@ -75,7 +76,6 @@ export default async function drag(ctx, act) {
     let finish;
     const done = new Promise((r) => (finish = r));
 
-    // wire up the tray items for this round
     for (const el of tray.querySelectorAll('.item:not(.used)')) {
       delete el.dataset.answer;
       if (el._v === want) markAnswer(el);
@@ -89,7 +89,9 @@ export default async function drag(ctx, act) {
         sfx.boing();
         wiggle(el);
         buddy.play('shake', 600);
-        ctx.talk(buddy, viaTap ? wordText("That's {one}.", el._v) : wordText("That's {one}. ", el._v) + q);
+        const wrongLine = wordText("That's {one}.", el._v);
+        if (viaTap) ctx.talk(buddy, wrongLine);
+        else ctx.say(buddy, wrongLine).then(() => !ctx.dead && ctx.talk(buddy, q)).catch(() => {});
         return false;
       }
       busy = true;
@@ -130,7 +132,6 @@ export default async function drag(ctx, act) {
         flash(box, 'bounce', 700);
         await ctx.talk(buddy, wordText('{T}, in the box!', want));
       } else {
-        // give: count each one
         const p = buddy.toClient(100, 175);
         await flyTo(el, p, { scale: 0.4 });
         el.classList.add('gone');
@@ -149,7 +150,7 @@ export default async function drag(ctx, act) {
     function pile(v, n) {
       let p = buddy.el.querySelector('.pile');
       if (!p) buddy.el.append((p = h('div', { class: 'pile' })));
-      p.replaceChildren(...Array.from({ length: n }, () => h('span', { class: 'emo' }, v.e)));
+      p.replaceChildren(...Array.from({ length: n }, () => visual(v)));
     }
 
     await ctx.say(buddy, q);
@@ -158,7 +159,7 @@ export default async function drag(ctx, act) {
     const nudge = ctx.nudge([
       ask,
       () => {
-        buddy.think(mode === 'give' ? `${want.e}×${need}` : want.e);
+        buddy.think(mode === 'give' ? `${want.e}×${need}` : visual(want));
       },
       () => {
         const el = [...tray.querySelectorAll('.item:not(.used)')].find((x) => x._v === want);
@@ -177,10 +178,13 @@ export default async function drag(ctx, act) {
     if (mode === 'give') buddy.el.querySelector('.pile')?.remove();
   }
   ctx.dots(plan.length, plan.length);
-  if (mode === 'box') await ctx.say(buddy, `${pick(PRAISE)} All clean!`);
+  if (mode === 'box') {
+    await ctx.say(buddy, pick(PRAISE));
+    await ctx.say(buddy, 'All clean!');
+  }
 
   function item(v) {
-    const el = h('div', { class: 'item', role: 'button', 'aria-label': v.t }, h('span', { class: 'emo' }, v.e));
+    const el = h('div', { class: 'item', role: 'button', 'aria-label': v.t }, visual(v));
     el._v = v;
     draggable(el, { onTap: () => el._onTap?.(), onDrop: (x, y) => el._onDrop?.(x, y) || false });
     return el;

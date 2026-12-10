@@ -1,21 +1,34 @@
-// The three friends. Original designs (inspired by what Taeri loves:
-// a pink bunny, a fluffy sky-blue puppy and a little heart fairy).
-// Parents can rename them and use their own pictures in the parent page.
-//
-// All three share one body template (viewBox 200x240) so that body parts,
-// wear slots and scrub zones are in the same place for everyone.
+// The three friends. Plush storybook designs (Momo the pink bunny, Puff the sky-blue cloud puppy,
+// and Lulu the heart fairy). All three share a 200x240 coordinate template so body parts,
+// scrub zones, Unit 4 wearables, and closet outfits fit cleanly.
 
 import { h, flash } from './core/util.js';
 import { store } from './core/store.js';
 import { speak } from './core/speech.js';
+import { wearFullSVG } from './core/art.js';
 import { W } from './content/vocab.js';
 
 export const ORDER = ['momo', 'puff', 'lulu'];
 
 export const CHARS = {
-  momo: { id: 'momo', name: 'Momo', kind: 'bunny', pitch: 1.55, body: '#FFEAF2', belly: '#FFFFFF', inner: '#FFB9CF', accent: '#FF7FAA', nose: '#FF8FB0', eye: '#B0567E', ears: [[79, 12], [154, 12]] },
-  puff: { id: 'puff', name: 'Puff', kind: 'puppy', pitch: 1.4, body: '#EEF8FF', belly: '#FFFFFF', inner: '#CDE9FC', accent: '#B5DDF8', nose: '#6A86A8', eye: '#4F86C2', ears: [[26, 110], [174, 110]] },
-  lulu: { id: 'lulu', name: 'Lulu', kind: 'fairy', pitch: 1.7, body: '#FFDDEE', belly: '#FFF5FA', inner: '#FFB3D3', accent: '#FF6FA8', nose: '#FF7FAA', eye: '#B04D8C', ears: [[28, 60], [172, 60]] },
+  momo: {
+    id: 'momo', name: 'Momo', kind: 'bunny', pitch: 1.12,
+    line: '#A65E7D', body: '#FFF0F6', bodyHi: '#FFFFFF', bodyLo: '#FFD7E7',
+    belly: '#FFFFFF', inner: '#FFB8D2', accent: '#FF78A8', nose: '#FF7FA8', eye: '#B85A86',
+    ears: [[74, 16], [148, 22]],
+  },
+  puff: {
+    id: 'puff', name: 'Puff', kind: 'puppy', pitch: 1.04,
+    line: '#5B82AB', body: '#F2FAFF', bodyHi: '#FFFFFF', bodyLo: '#D6EEFF',
+    belly: '#FFFFFF', inner: '#BBE4FF', accent: '#9CD5FA', nose: '#5C7B9E', eye: '#4F86C2',
+    ears: [[28, 108], [172, 108]],
+  },
+  lulu: {
+    id: 'lulu', name: 'Lulu', kind: 'fairy', pitch: 1.18,
+    line: '#9D5486', body: '#FFE9F4', bodyHi: '#FFFFFF', bodyLo: '#FFD0E8',
+    belly: '#FFF8FC', inner: '#FFB0D4', accent: '#FF6AA6', nose: '#FF7EA8', eye: '#A84E8C',
+    ears: [[30, 66], [170, 66]],
+  },
 };
 
 export const MOODS = ['happy', 'joy', 'sad', 'angry', 'sleepy', 'scared', 'surprised', 'yummy', 'love', 'hungry'];
@@ -38,13 +51,13 @@ export function fill(text, mode = 'show') {
   });
 }
 
-// ---------------------------------------------------------------- SVG art
-// Chibi proportions: big head, tiny body, big sparkly eyes set low on the face.
+// ---------------------------------------------------------------- Plush Storybook SVG Art
 
-const L = '#7A4D63';
-const SW = `stroke="${L}" stroke-width="3" stroke-linejoin="round"`;
-const MOUTH = '#C2456A';
-const TONGUE = '#FF9EB2';
+let _cid = 0;
+const cid = (p) => `${p}_${++_cid}`;
+
+const MOUTH = '#C94871';
+const TONGUE = '#FF9EB6';
 
 export const heartPath = (x, y, s) =>
   `M${x} ${y + s * 0.9} C ${x - s * 1.6} ${y - s * 0.1}, ${x - s * 0.7} ${y - s * 1.25}, ${x} ${y - s * 0.35} C ${x + s * 0.7} ${y - s * 1.25}, ${x + s * 1.6} ${y - s * 0.1}, ${x} ${y + s * 0.9} Z`;
@@ -52,7 +65,7 @@ export const heartPath = (x, y, s) =>
 function starPath(cx, cy, r) {
   let d = '';
   for (let i = 0; i < 10; i++) {
-    const rr = i % 2 ? r * 0.5 : r;
+    const rr = i % 2 ? r * 0.48 : r;
     const a = -Math.PI / 2 + (i * Math.PI) / 5;
     d += (i ? 'L' : 'M') + (cx + Math.cos(a) * rr).toFixed(1) + ' ' + (cy + Math.sin(a) * rr).toFixed(1) + ' ';
   }
@@ -61,59 +74,126 @@ function starPath(cx, cy, r) {
 
 const mirror = (d) => d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (m, x, y) => `${200 - +x} ${y}`);
 
-function backParts(c) {
-  if (c.kind === 'bunny')
-    return `
-    <g class="c-ear c-ear-l"><ellipse cx="74" cy="32" rx="17" ry="44" transform="rotate(-10 74 32)" fill="${c.body}" ${SW}/><ellipse cx="74" cy="34" rx="8.5" ry="32" transform="rotate(-10 74 34)" fill="${c.inner}"/></g>
-    <g class="c-ear c-ear-r"><ellipse cx="142" cy="34" rx="16" ry="40" transform="rotate(30 142 34)" fill="${c.body}" ${SW}/><ellipse cx="141" cy="37" rx="8" ry="28" transform="rotate(30 141 37)" fill="${c.inner}"/></g>`;
-  if (c.kind === 'puppy') {
-    const tail = 'M134 210 C 160 214, 170 190, 158 180 C 150 174, 141 184, 149 190';
-    return `<path class="c-tail" d="${tail}" fill="none" stroke="${L}" stroke-width="11" stroke-linecap="round"/><path class="c-tail" d="${tail}" fill="none" stroke="${c.body}" stroke-width="5.5" stroke-linecap="round"/>`;
-  }
-  // fairy: wings, pointy ears, heart antenna
-  const up = 'M72 182 C 42 142, 4 150, 12 178 C 18 198, 52 196, 72 188 Z';
-  const low = 'M74 194 C 52 202, 34 222, 48 228 C 60 232, 72 214, 76 198 Z';
-  const earL = 'M48 68 L16 36 L36 110 Z';
-  const earLi = 'M44 70 L24 48 L36 96 Z';
-  return `
-    <g class="c-wings" fill="#FFFFFF" fill-opacity=".94" stroke="${c.accent}" stroke-width="2.5" stroke-linejoin="round">
-      <path d="${up}"/><path d="${low}"/><path d="${mirror(up)}"/><path d="${mirror(low)}"/>
-    </g>
-    <path d="${heartPath(30, 172, 5)}" fill="${c.inner}"/><path d="${heartPath(170, 172, 5)}" fill="${c.inner}"/>
-    <g class="c-ear c-ear-l"><path d="${earL}" fill="${c.body}" ${SW}/><path d="${earLi}" fill="${c.inner}"/></g>
-    <g class="c-ear c-ear-r"><path d="${mirror(earL)}" fill="${c.body}" ${SW}/><path d="${mirror(earLi)}" fill="${c.inner}"/></g>
-    <path d="M100 38 Q 93 28 100 21" fill="none" stroke="${L}" stroke-width="3" stroke-linecap="round"/>
-    <g class="c-heart"><path d="${heartPath(100, 13, 9.5)}" fill="${c.accent}" ${SW}/><ellipse cx="95" cy="9" rx="2.6" ry="1.8" fill="#fff" opacity=".85"/></g>`;
-}
-
-function frontParts(c) {
+function backParts(c, ids) {
+  const sw = `stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"`;
   if (c.kind === 'bunny') {
-    const loop = 'M100 36 C 90 22, 72 26, 74 38 C 76 50, 90 46, 100 36 Z';
-    return `<g class="c-bow">
-      <path d="${loop}" fill="${c.accent}" ${SW}/><path d="${mirror(loop)}" fill="${c.accent}" ${SW}/>
-      <circle cx="86" cy="35" r="2.4" fill="#fff"/><circle cx="80" cy="41" r="1.7" fill="#fff"/><circle cx="114" cy="35" r="2.4" fill="#fff"/><circle cx="120" cy="41" r="1.7" fill="#fff"/>
-      <circle cx="100" cy="36" r="5.5" fill="${c.accent}" ${SW}/></g>`;
+    return `
+    <g class="c-ear c-ear-l">
+      <ellipse cx="72" cy="34" rx="16.5" ry="44" transform="rotate(-11 72 34)" fill="url(#${ids.fur})" ${sw}/>
+      <ellipse cx="72" cy="36" rx="8.5" ry="31" transform="rotate(-11 72 36)" fill="url(#${ids.inn})"/>
+    </g>
+    <g class="c-ear c-ear-r">
+      <path d="M126 52 C132 10 162 4 170 28 C176 48 164 62 150 54 C140 48 134 56 126 52 Z" fill="url(#${ids.fur})" ${sw}/>
+      <path d="M134 45 C140 20 156 18 160 32 C163 42 155 48 148 44 Z" fill="url(#${ids.inn})"/>
+    </g>`;
   }
   if (c.kind === 'puppy') {
-    const ear = 'M60 44 C 30 40, 6 80, 8 120 C 9 146, 22 160, 34 152 C 46 144, 46 120, 50 100 C 54 80, 66 56, 60 44 Z';
+    const tail = 'M135 206 C158 212 172 192 162 178 C154 168 144 178 150 186';
     return `
-    <g class="c-ear c-ear-l"><path d="${ear}" fill="${c.accent}" ${SW}/></g>
-    <g class="c-ear c-ear-r"><path d="${mirror(ear)}" fill="${c.accent}" ${SW}/></g>
-    <path d="${starPath(100, 52, 10)}" fill="#FFE066" stroke="${L}" stroke-width="2.2" stroke-linejoin="round"/>`;
+    <g class="c-tail">
+      <path d="${tail}" fill="none" stroke="${c.line}" stroke-width="13" stroke-linecap="round"/>
+      <path d="${tail}" fill="none" stroke="${c.bodyHi}" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="160" cy="180" r="8" fill="${c.bodyHi}" stroke="${c.line}" stroke-width="2.2"/>
+    </g>`;
   }
-  return '';
+  // fairy: iridescent layered wings, elf ears, twin hair buns, floating heart halo
+  const up = 'M74 180 C40 132 2 146 10 176 C16 198 52 198 74 188 Z';
+  const low = 'M76 194 C50 204 32 224 48 230 C62 234 74 214 78 198 Z';
+  const earL = 'M46 68 L14 40 L36 104 Z';
+  const earLi = 'M42 70 L23 50 L36 92 Z';
+  return `
+    <g class="c-wings">
+      <g fill="url(#${ids.wing})" fill-opacity=".9" stroke="${c.accent}" stroke-width="2.2" stroke-linejoin="round">
+        <path d="${up}"/><path d="${low}"/><path d="${mirror(up)}"/><path d="${mirror(low)}"/>
+      </g>
+      <circle cx="28" cy="168" r="3" fill="#FFF" opacity=".9"/><circle cx="172" cy="168" r="3" fill="#FFF" opacity=".9"/>
+      <path d="${heartPath(32, 178, 4.5)}" fill="${c.inner}"/><path d="${heartPath(168, 178, 4.5)}" fill="${c.inner}"/>
+    </g>
+    <g class="c-ear c-ear-l"><path d="${earL}" fill="url(#${ids.fur})" ${sw}/><path d="${earLi}" fill="url(#${ids.inn})"/></g>
+    <g class="c-ear c-ear-r"><path d="${mirror(earL)}" fill="url(#${ids.fur})" ${sw}/><path d="${mirror(earLi)}" fill="url(#${ids.inn})"/></g>
+    <circle cx="48" cy="38" r="19" fill="url(#${ids.hair})" ${sw}/><circle cx="152" cy="38" r="19" fill="url(#${ids.hair})" ${sw}/>
+    <path d="M100 34 Q94 24 100 17" fill="none" stroke="${c.line}" stroke-width="2.8" stroke-linecap="round"/>
+    <g class="c-heart">
+      <path d="${heartPath(100, 12, 9.5)}" fill="${c.accent}" ${sw}/>
+      <ellipse cx="95.5" cy="8.5" rx="2.6" ry="1.8" fill="#FFF" opacity=".9"/>
+    </g>`;
 }
 
-function eyesSvg(mood, c) {
-  const n = (cx) =>
-    `<ellipse cx="${cx}" cy="108" rx="11" ry="13.5" fill="#3E2A37"/><ellipse cx="${cx}" cy="113" rx="6.5" ry="5" fill="${c.eye}" opacity=".8"/>` +
-    `<ellipse cx="${cx + 3.6}" cy="102.6" rx="4.6" ry="5.2" fill="#fff"/><circle cx="${cx - 4}" cy="113.5" r="2.1" fill="#fff"/>`;
-  const arc = (cx) => `<path d="M${cx - 11} 111 Q${cx} 96 ${cx + 11} 111" fill="none" stroke="${L}" stroke-width="5" stroke-linecap="round"/>`;
-  const closed = (cx) => `<path d="M${cx - 11} 107 Q${cx} 116 ${cx + 11} 107" fill="none" stroke="${L}" stroke-width="4.5" stroke-linecap="round"/>`;
-  const big = (cx) => `<circle cx="${cx}" cy="108" r="12.5" fill="#fff" stroke="${L}" stroke-width="3"/><circle cx="${cx}" cy="109" r="4.8" fill="#3E2A37"/><circle cx="${cx + 1.6}" cy="107.4" r="1.5" fill="#fff"/>`;
-  const wide = (cx) =>
-    `<ellipse cx="${cx}" cy="107" rx="12" ry="15.5" fill="#3E2A37"/><ellipse cx="${cx}" cy="113" rx="7" ry="5.5" fill="${c.eye}" opacity=".8"/><ellipse cx="${cx + 4}" cy="100.5" rx="5" ry="5.8" fill="#fff"/><circle cx="${cx - 4.5}" cy="113" r="2.4" fill="#fff"/>`;
-  const heart = (cx) => `<path d="${heartPath(cx, 108, 10)}" fill="#FF4F8B" stroke="${L}" stroke-width="2.2"/><ellipse cx="${cx - 5}" cy="103" rx="2.6" ry="1.8" fill="#fff" opacity=".9"/>`;
+function bodyOverlay(c, ids) {
+  const sw = `stroke="${c.line}" stroke-width="2.4" stroke-linejoin="round"`;
+  if (c.kind === 'bunny') {
+    // adorable scalloped pinafore dress + pearl button
+    return `
+      <path d="M74 176 L126 176 L136 218 Q120 226 100 220 Q80 226 64 218 Z" fill="#FF9DC4" ${sw}/>
+      <path d="M78 176 Q100 186 122 176" fill="none" stroke="#FFF" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="100" cy="196" r="4.5" fill="#FFF8FA" stroke="#FF6B9E" stroke-width="1.8"/>`;
+  }
+  if (c.kind === 'puppy') {
+    // starry sky kerchief collar
+    return `
+      <path d="M72 169 Q100 184 128 169 L114 194 L100 186 L86 194 Z" fill="#77C3FF" ${sw}/>
+      <path d="${starPath(100, 181, 6.5)}" fill="#FFE066"/>`;
+  }
+  // fairy petal tunic + heart gem
+  return `
+    <path d="M76 174 L124 174 L134 214 Q117 226 100 214 Q83 226 66 214 Z" fill="url(#${ids.inn})" ${sw}/>
+    <path d="${heartPath(100, 192, 6.5)}" fill="#FF5C9E" stroke="#FFF" stroke-width="1.6"/>`;
+}
+
+function headShape(c, ids) {
+  const sw = `stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"`;
+  if (c.kind === 'puppy') {
+    // fluffy cloud-puffed head contour
+    return `<path d="M100 32 C122 24 142 36 154 48 C174 58 184 88 180 112 C178 144 146 168 100 168 C54 168 22 144 20 112 C16 88 26 58 46 48 C58 36 78 24 100 32 Z" fill="url(#${ids.fur})" ${sw}/>
+      <ellipse cx="100" cy="122" rx="22" ry="15" fill="#FFFFFF" opacity=".9"/>`;
+  }
+  // plump mochi-cheek bunny/fairy head contour
+  return `<path d="M100 34 C144 34 178 64 179 104 C180 140 148 168 100 168 C52 168 20 140 21 104 C22 64 56 34 100 34 Z" fill="url(#${ids.fur})" ${sw}/>`;
+}
+
+function frontParts(c, ids) {
+  const sw = `stroke="${c.line}" stroke-width="2.5" stroke-linejoin="round"`;
+  if (c.kind === 'bunny') {
+    const loop = 'M100 36 C89 20 70 25 73 39 C76 52 90 47 100 36 Z';
+    return `<g class="c-bow">
+      <path d="${loop}" fill="${c.accent}" ${sw}/><path d="${mirror(loop)}" fill="${c.accent}" ${sw}/>
+      <circle cx="85" cy="35" r="2.4" fill="#FFF"/><circle cx="79" cy="41" r="1.7" fill="#FFF"/>
+      <circle cx="115" cy="35" r="2.4" fill="#FFF"/><circle cx="121" cy="41" r="1.7" fill="#FFF"/>
+      <circle cx="100" cy="36" r="5.6" fill="#FF5A97" ${sw}/></g>`;
+  }
+  if (c.kind === 'puppy') {
+    const ear = 'M60 44 C30 40 6 82 9 122 C11 148 24 160 36 152 C48 144 48 118 52 98 C56 78 66 56 60 44 Z';
+    return `
+    <g class="c-ear c-ear-l"><path d="${ear}" fill="url(#${ids.ear})" ${sw}/></g>
+    <g class="c-ear c-ear-r"><path d="${mirror(ear)}" fill="url(#${ids.ear})" ${sw}/></g>
+    <path d="M88 38 Q100 30 112 38" fill="none" stroke="${c.line}" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="${starPath(100, 50, 10)}" fill="#FFE066" stroke="${c.line}" stroke-width="2.2" stroke-linejoin="round"/>`;
+  }
+  // fairy bangs & tiny heart hairpins
+  return `
+    <path d="M27 84 C32 42 64 30 100 32 C136 30 168 42 173 84 C158 64 138 56 122 66 C112 52 88 52 78 66 C62 56 42 64 27 84 Z" fill="url(#${ids.hair})" ${sw}/>
+    <path d="${heartPath(56, 62, 5)}" fill="#FFF" stroke="${c.accent}" stroke-width="1.6"/>
+    <path d="${heartPath(144, 62, 5)}" fill="#FFF" stroke="${c.accent}" stroke-width="1.6"/>`;
+}
+
+function eyesSvg(mood, c, ids) {
+  const n = (cx) => `
+    <ellipse cx="${cx}" cy="108" rx="11.5" ry="14" fill="#3B2434"/>
+    <ellipse cx="${cx}" cy="113" rx="7.2" ry="5.5" fill="url(#${ids.eye})"/>
+    <ellipse cx="${cx + 3.8}" cy="101.8" rx="4.6" ry="5.4" fill="#FFF"/>
+    <circle cx="${cx - 4.2}" cy="113.5" r="2.2" fill="#FFF"/>
+    <circle cx="${cx + 5}" cy="114" r="1.1" fill="#FFF" opacity=".8"/>
+    <path d="M${cx - 12} 99 Q${cx} 91 ${cx + 12} 99" fill="none" stroke="${c.line}" stroke-width="2.6" stroke-linecap="round"/>`;
+  const arc = (cx) => `<path d="M${cx - 11} 111 Q${cx} 95 ${cx + 11} 111" fill="none" stroke="${c.line}" stroke-width="4.8" stroke-linecap="round"/>`;
+  const closed = (cx) => `<path d="M${cx - 11} 107 Q${cx} 116 ${cx + 11} 107" fill="none" stroke="${c.line}" stroke-width="4.2" stroke-linecap="round"/>`;
+  const big = (cx) => `<circle cx="${cx}" cy="108" r="12.5" fill="#FFF" stroke="${c.line}" stroke-width="2.8"/><circle cx="${cx}" cy="109" r="5" fill="#3B2434"/><circle cx="${cx + 1.8}" cy="107" r="1.8" fill="#FFF"/>`;
+  const wide = (cx) => `
+    <ellipse cx="${cx}" cy="107" rx="12.2" ry="15.5" fill="#3B2434"/>
+    <ellipse cx="${cx}" cy="113" rx="7.5" ry="5.5" fill="url(#${ids.eye})"/>
+    <ellipse cx="${cx + 4}" cy="100.5" rx="5" ry="5.8" fill="#FFF"/>
+    <circle cx="${cx - 4.5}" cy="113" r="2.4" fill="#FFF"/>`;
+  const heart = (cx) => `<path d="${heartPath(cx, 108, 10)}" fill="#FF4F8B" stroke="${c.line}" stroke-width="2.2"/><ellipse cx="${cx - 5}" cy="103" rx="2.6" ry="1.8" fill="#FFF" opacity=".9"/>`;
+
   switch (mood) {
     case 'joy':
     case 'yummy':
@@ -131,18 +211,18 @@ function eyesSvg(mood, c) {
   }
 }
 
-function browsSvg(mood) {
-  const s = `fill="none" stroke="${L}" stroke-width="3.5" stroke-linecap="round"`;
+function browsSvg(mood, c) {
+  const s = `fill="none" stroke="${c.line}" stroke-width="3.2" stroke-linecap="round"`;
   if (mood === 'sad') return `<path d="M56 90 L80 84" ${s}/><path d="M144 90 L120 84" ${s}/>`;
   if (mood === 'angry') return `<path d="M56 83 L81 92" ${s}/><path d="M144 83 L119 92" ${s}/>`;
   if (mood === 'surprised' || mood === 'scared') return `<path d="M58 87 Q70 78 82 87" ${s}/><path d="M118 87 Q130 78 142 87" ${s}/>`;
   return '';
 }
 
-function mouthSvg(mood) {
-  const st = `fill="none" stroke="${L}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"`;
-  const fillM = `fill="${MOUTH}" stroke="${L}" stroke-width="2.8" stroke-linejoin="round"`;
-  const open = `<g class="m-open"><path d="M91 124 Q100 141 109 124 Z" ${fillM}/><ellipse cx="100" cy="133" rx="4.6" ry="2.8" fill="${TONGUE}"/></g>`;
+function mouthSvg(mood, c) {
+  const st = `fill="none" stroke="${c.line}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"`;
+  const fillM = `fill="${MOUTH}" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"`;
+  const open = `<g class="m-open"><path d="M91 124 Q100 141 109 124 Z" ${fillM}/><ellipse cx="100" cy="133" rx="4.8" ry="2.8" fill="${TONGUE}"/></g>`;
   let closed;
   switch (mood) {
     case 'sad':
@@ -164,7 +244,7 @@ function mouthSvg(mood) {
       closed = `<ellipse cx="100" cy="129" rx="5.5" ry="6.2" ${fillM}/><path d="M107 132 q3 7 0 10 q-3 -3 0 -10z" fill="#9FD8FF"/>`;
       break;
     case 'yummy':
-      closed = `<path d="M89 123 Q100 141 111 123 Z" ${fillM}/><path d="M97 129 Q104 144 110 127 Z" fill="${TONGUE}" stroke="${L}" stroke-width="2"/>`;
+      closed = `<path d="M89 123 Q100 141 111 123 Z" ${fillM}/><path d="M97 129 Q104 144 110 127 Z" fill="${TONGUE}" stroke="${c.line}" stroke-width="2"/>`;
       break;
     case 'joy':
     case 'love':
@@ -176,19 +256,18 @@ function mouthSvg(mood) {
   return `<g class="m-closed">${closed}</g>${open}`;
 }
 
-function cheeksSvg(mood, c) {
-  const col = mood === 'angry' ? '#FF6B6B' : '#FF9EBB';
-  const op = mood === 'angry' || mood === 'love' || mood === 'joy' || mood === 'yummy' ? 0.8 : 0.6;
-  const [lx, rx] = c.kind === 'puppy' ? [56, 144] : [47, 153];
-  const lines = (x) =>
-    `<g stroke="#FF7FA3" stroke-width="1.7" stroke-linecap="round" opacity=".75"><path d="M${x - 6} 123 l-2.5 4.5"/><path d="M${x} 123 l-2.5 4.5"/><path d="M${x + 6} 123 l-2.5 4.5"/></g>`;
-  return `<ellipse cx="${lx}" cy="126" rx="12.5" ry="7.5" fill="${col}" opacity="${op}"/><ellipse cx="${rx}" cy="126" rx="12.5" ry="7.5" fill="${col}" opacity="${op}"/>${lines(lx + 1)}${lines(rx + 1)}`;
+function cheeksSvg(mood, c, ids) {
+  const op = mood === 'angry' || mood === 'love' || mood === 'joy' || mood === 'yummy' ? 0.85 : 0.68;
+  const [lx, rx] = c.kind === 'puppy' ? [54, 146] : [46, 154];
+  return `
+    <ellipse cx="${lx}" cy="126" rx="14" ry="9" fill="url(#${ids.chk})" opacity="${op}"/>
+    <ellipse cx="${rx}" cy="126" rx="14" ry="9" fill="url(#${ids.chk})" opacity="${op}"/>`;
 }
 
 function extrasSvg(mood) {
   if (mood === 'sad') return `<path class="c-tear" d="M58 124 q-6 9 0 12 q6 -3 0 -12z" fill="#8FD3FF" stroke="#5AAFE0" stroke-width="1.5"/>`;
   if (mood === 'angry')
-    return `<g transform="translate(160 58)" stroke="#FF4D4D" stroke-width="4" stroke-linecap="round" fill="none"><path d="M-9 -3 Q-3 -3 -3 -9"/><path d="M9 -3 Q3 -3 3 -9"/><path d="M-9 3 Q-3 3 -3 9"/><path d="M9 3 Q3 3 3 9"/></g>`;
+    return `<g transform="translate(160 58)" stroke="#FF5A6E" stroke-width="4" stroke-linecap="round" fill="none"><path d="M-9 -3 Q-3 -3 -3 -9"/><path d="M9 -3 Q3 -3 3 -9"/><path d="M-9 3 Q-3 3 -3 9"/><path d="M9 3 Q3 3 3 9"/></g>`;
   if (mood === 'sleepy')
     return `<g class="c-zz" fill="#7C8CE0" font-family="Fredoka, Arial, sans-serif" font-weight="700"><text x="154" y="52" font-size="24">z</text><text x="170" y="34" font-size="17">z</text><text x="182" y="20" font-size="12">z</text></g>`;
   if (mood === 'scared') return `<path d="M160 64 q-6 9 0 12 q6 -3 0 -12z" fill="#8FD3FF" stroke="#5AAFE0" stroke-width="1.5"/>`;
@@ -197,38 +276,99 @@ function extrasSvg(mood) {
 }
 
 function noseSvg(c) {
-  if (c.kind === 'puppy') return `<ellipse cx="100" cy="118" rx="6.2" ry="4.3" fill="${c.nose}"/><ellipse cx="98" cy="116.6" rx="2" ry="1.1" fill="#fff" opacity=".75"/>`;
+  if (c.kind === 'puppy') return `<ellipse cx="100" cy="118" rx="6.5" ry="4.5" fill="${c.nose}"/><ellipse cx="98" cy="116.5" rx="2.2" ry="1.2" fill="#FFF" opacity=".8"/>`;
   if (c.kind === 'fairy') return `<ellipse cx="100" cy="118" rx="2.8" ry="2.1" fill="${c.nose}"/>`;
-  return `<ellipse cx="100" cy="118" rx="4.2" ry="3.1" fill="${c.nose}"/>`;
+  return `<ellipse cx="100" cy="118" rx="4.2" ry="3.1" fill="${c.nose}"/><ellipse cx="98.7" cy="117" rx="1.4" ry=".8" fill="#FFF" opacity=".7"/>`;
 }
 
 export function charSVG(id, mood = 'happy') {
   const c = CHARS[id] || CHARS.momo;
-  const tummyHeart = c.kind === 'fairy' ? `<path d="${heartPath(100, 203, 5.5)}" fill="${c.inner}"/>` : '';
-  const arm = (x, r) => `<ellipse cx="${x}" cy="190" rx="10.5" ry="15.5" transform="rotate(${r} ${x} 190)" fill="${c.body}" ${SW}/>`;
+  const ids = {
+    fur: cid('fur'),
+    inn: cid('inn'),
+    ear: cid('ear'),
+    hair: cid('hair'),
+    wing: cid('wing'),
+    eye: cid('eye'),
+    chk: cid('chk'),
+  };
+  const sw = `stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"`;
+  const arm = (x, r) => `<ellipse cx="${x}" cy="190" rx="10.5" ry="15.5" transform="rotate(${r} ${x} 190)" fill="url(#${ids.fur})" ${sw}/>`;
+  const chkColor = mood === 'angry' ? '#FF6B6B' : '#FF8FB7';
+
   return `<svg class="char-svg kind-${c.kind}" viewBox="0 0 200 240" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <radialGradient id="${ids.fur}" cx="42%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="${c.bodyHi}"/>
+      <stop offset="60%" stop-color="${c.body}"/>
+      <stop offset="100%" stop-color="${c.bodyLo}"/>
+    </radialGradient>
+    <linearGradient id="${ids.inn}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${c.inner}"/>
+      <stop offset="100%" stop-color="${c.accent}"/>
+    </linearGradient>
+    <linearGradient id="${ids.ear}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#DDF1FF"/>
+      <stop offset="100%" stop-color="${c.accent}"/>
+    </linearGradient>
+    <linearGradient id="${ids.hair}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFC6E3"/>
+      <stop offset="100%" stop-color="#FF89BA"/>
+    </linearGradient>
+    <linearGradient id="${ids.wing}" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#FFE6F4"/>
+    </linearGradient>
+    <linearGradient id="${ids.eye}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="${c.eye}"/>
+      <stop offset="100%" stop-color="#FFF0F8"/>
+    </linearGradient>
+    <radialGradient id="${ids.chk}" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="${chkColor}" stop-opacity=".9"/>
+      <stop offset="100%" stop-color="${chkColor}" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
   <g class="c-all">
-    <ellipse cx="100" cy="236" rx="46" ry="4" fill="#5B3F52" opacity=".08"/>
-    <g class="c-back">${backParts(c)}</g>
-    <g class="c-body"><ellipse cx="100" cy="197" rx="40" ry="33" fill="${c.body}" ${SW}/><ellipse cx="100" cy="202" rx="24" ry="20" fill="${c.belly}"/>${tummyHeart}</g>
-    <g class="c-feet"><ellipse cx="80" cy="228" rx="15.5" ry="10" fill="${c.body}" ${SW}/><ellipse cx="120" cy="228" rx="15.5" ry="10" fill="${c.body}" ${SW}/>
-      <ellipse cx="80" cy="230" rx="6" ry="3.5" fill="${c.inner}" opacity=".7"/><ellipse cx="120" cy="230" rx="6" ry="3.5" fill="${c.inner}" opacity=".7"/></g>
+    <ellipse cx="100" cy="236" rx="46" ry="4.5" fill="#5B3F52" opacity=".09"/>
+    <g class="c-back">${backParts(c, ids)}</g>
+    <g class="c-body">
+      <ellipse cx="100" cy="197" rx="40" ry="33" fill="url(#${ids.fur})" ${sw}/>
+      <ellipse cx="100" cy="202" rx="23" ry="19" fill="${c.belly}"/>
+      ${bodyOverlay(c, ids)}
+    </g>
+    <g class="c-feet">
+      <ellipse cx="80" cy="228" rx="15.5" ry="10" fill="url(#${ids.fur})" ${sw}/>
+      <ellipse cx="120" cy="228" rx="15.5" ry="10" fill="url(#${ids.fur})" ${sw}/>
+      <ellipse cx="80" cy="230" rx="6" ry="3.5" fill="${c.inner}" opacity=".75"/>
+      <ellipse cx="120" cy="230" rx="6" ry="3.5" fill="${c.inner}" opacity=".75"/>
+    </g>
     <g class="c-head">
-      <ellipse cx="100" cy="100" rx="78" ry="68" fill="${c.body}" ${SW}/>
-      <ellipse cx="70" cy="60" rx="17" ry="8" transform="rotate(-28 70 60)" fill="#fff" opacity=".6"/>
-      ${frontParts(c)}
-      <g class="c-face">${cheeksSvg(mood, c)}${browsSvg(mood)}${eyesSvg(mood, c)}${noseSvg(c)}${mouthSvg(mood)}${extrasSvg(mood)}</g>
+      ${headShape(c, ids)}
+      <ellipse cx="70" cy="58" rx="16" ry="7" transform="rotate(-26 70 58)" fill="#FFF" opacity=".68"/>
+      ${frontParts(c, ids)}
+      <g class="c-face">${cheeksSvg(mood, c, ids)}${browsSvg(mood, c)}${eyesSvg(mood, c, ids)}${noseSvg(c)}${mouthSvg(mood, c)}${extrasSvg(mood)}</g>
     </g>
     <g class="c-arm c-arm-l">${arm(64, 35)}</g>
     <g class="c-arm c-arm-r">${arm(136, -35)}</g>
   </g></svg>`;
 }
 
-/** A character picture for cards: the parent's photo if set, otherwise the drawing. */
+/** A character picture for cards: the parent's photo if set, otherwise the drawing (+ equipped outfit). */
 export function charArt(id, mood = 'happy') {
   const img = store.settings.images?.[id];
   if (img && (mood === 'happy' || mood === 'joy')) return h('img', { class: 'char-img', src: img, alt: charName(id), draggable: 'false' });
-  return h('div', { class: 'char-wrap', html: charSVG(id, mood) });
+  const wrap = h('div', { class: 'char-wrap', html: charSVG(id, mood) });
+  const outfit = store.settings.outfits?.[id];
+  if (outfit && (mood === 'happy' || mood === 'joy')) {
+    const layer = h('div', { class: 'outfit-layer' });
+    for (const [slot, itemId] of Object.entries(outfit)) {
+      if (!itemId) continue;
+      const svg = wearFullSVG(itemId);
+      if (svg) layer.append(h('div', { class: `outfit-piece slot-${slot}`, html: svg }));
+    }
+    if (layer.childElementCount) wrap.append(layer);
+  }
+  return wrap;
 }
 
 // ---------------------------------------------------------------- geometry
@@ -270,14 +410,16 @@ const CLASH = { body: ['body'], legs: ['legs'] };
 
 /** A living character on screen: talks, changes mood, animates, wears things. */
 export class Buddy {
-  constructor(id, { mood = 'happy', size = 'm', forceSvg = false } = {}) {
+  constructor(id, { mood = 'happy', size = 'm', forceSvg = false, hideOutfit = false } = {}) {
     this.id = CHARS[id] ? id : 'momo';
     this.mood = mood;
     this.forceSvg = forceSvg;
+    this.hideOutfit = hideOutfit;
     this._tok = 0;
     this.worn = {};
     this.el = h('div', { class: `buddy size-${size}`, 'data-char': this.id });
     this.art = h('div', { class: 'buddy-art' });
+    this.outfitLayer = h('div', { class: 'outfit-layer' });
     this.layer = h('div', { class: 'wear-layer' });
     this.bubbleEl = h('div', { class: 'bubble', 'aria-live': 'polite' });
     this.thinkEl = h('div', { class: 'think' });
@@ -299,6 +441,18 @@ export class Buddy {
     return !this.forceSvg && store.settings.images?.[this.id];
   }
 
+  renderOutfit() {
+    this.outfitLayer.replaceChildren();
+    if (this.hideOutfit || this.custom) return;
+    const outfit = store.settings.outfits?.[this.id];
+    if (!outfit) return;
+    for (const [slot, itemId] of Object.entries(outfit)) {
+      if (!itemId) continue;
+      const svg = wearFullSVG(itemId);
+      if (svg) this.outfitLayer.append(h('div', { class: `outfit-piece slot-${slot}`, html: svg }));
+    }
+  }
+
   render() {
     const img = this.custom;
     if (img) {
@@ -309,7 +463,8 @@ export class Buddy {
       this.art.innerHTML = charSVG(this.id, this.mood);
       this.el.classList.remove('custom');
     }
-    this.art.append(this.layer);
+    this.renderOutfit();
+    this.art.append(this.outfitLayer, this.layer);
   }
 
   setMood(m) {
@@ -326,12 +481,12 @@ export class Buddy {
     flash(this.el, 'a-' + anim, dur);
   }
 
-  async say(text, { rate = 1, pitch } = {}) {
+  async say(text, { rate = 1, pitch, voice } = {}) {
     const tok = ++this._tok;
     this.showBubble(fill(text, 'show'));
     this.el.classList.add('talking');
     try {
-      await speak(fill(text, 'say'), { pitch: pitch ?? this.pitch, rate });
+      await speak(fill(text, 'say'), { voice: voice || this.id, pitch: pitch ?? this.pitch, rate });
     } finally {
       if (tok === this._tok) {
         this.el.classList.remove('talking');
@@ -344,22 +499,18 @@ export class Buddy {
   showBubble(text, exclusive = true) {
     clearTimeout(this._bt);
     const b = this.bubbleEl;
-    // only the friend who is talking shows a bubble
     if (exclusive) document.querySelectorAll('.bubble.show').forEach((x) => x !== b && x.classList.remove('show'));
     b.textContent = text;
     b.className = 'bubble';
-    // keep the bubble on screen: try above, then right, then left, then over the head
     b.style.removeProperty('--dx');
     const me = this.art.getBoundingClientRect();
     for (const pos of ['above', 'right', 'left', 'inside']) {
       b.classList.remove('above', 'right', 'left', 'inside');
       b.classList.add(pos);
-      // beside the friend: wrap the text into the space that is left
       const room = pos === 'right' ? window.innerWidth - (me.right - me.width * 0.14) - 8 : pos === 'left' ? me.left + me.width * 0.14 - 8 : 0;
       if (room && room < 110) continue;
       b.style.maxWidth = room ? Math.min(room, 330) + 'px' : '';
       const r = b.getBoundingClientRect();
-      // a bubble above the head may slide sideways to stay on screen
       const dx = pos === 'above' || pos === 'inside' ? Math.max(0, 6 - r.left) + Math.min(0, window.innerWidth - 6 - r.right) : 0;
       if (r.top >= 60 && r.bottom <= window.innerHeight - 4 && r.left + dx >= 4 && r.right + dx <= window.innerWidth - 4) {
         if (dx) b.style.setProperty('--dx', dx + 'px');
@@ -429,6 +580,14 @@ export class Buddy {
       this.worn[s]?.forEach((el) => el.remove());
       delete this.worn[s];
     }
+    const svg = wearFullSVG(itemId);
+    if (svg) {
+      const el = h('div', { class: 'wear-item-svg', html: svg });
+      this.layer.append(el);
+      flash(el, 'pop-in', 500);
+      this.worn[slot] = [el];
+      return;
+    }
     this.worn[slot] = SLOTS[slot].map((p) => {
       const el = h('div', { class: 'wear-item' + (p.flip ? ' flip' : ''), style: { left: p.x / 2 + '%', top: p.y / 2.4 + '%', fontSize: `calc(var(--u, 2px) * ${p.s})` } }, v.e);
       this.layer.append(el);
@@ -455,7 +614,7 @@ export async function sayAll(buddies, text) {
     b.el.classList.add('talking');
   });
   try {
-    await speak(fill(text, 'say'), { pitch: 1.55 });
+    await speak(fill(text, 'say'), { voice: buddies[0]?.id || 'momo', pitch: 1.12 });
   } finally {
     buddies.forEach((b) => {
       b.el.classList.remove('talking');

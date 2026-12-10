@@ -1,4 +1,4 @@
-// Screen mounting + hash navigation.
+// Screen mounting + smooth screen entrance + hash navigation.
 
 import { stopSpeaking } from './speech.js';
 import { stopListening } from './mic.js';
@@ -16,6 +16,7 @@ export function mount(el, onLeave) {
   stopSpeaking();
   stopListening();
   document.querySelectorAll('.hint-hand, .particle, .flying, .confetti').forEach((n) => n.remove());
+  el.classList.add('screen-enter');
   document.getElementById('app').replaceChildren(el);
   window.scrollTo(0, 0);
 }

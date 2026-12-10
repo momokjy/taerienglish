@@ -1,22 +1,10 @@
 // TALK: a tiny interactive scene. Friends talk, the child taps, chooses what
-// to say (picture bubbles), and says lines into the microphone.
-//
-// Script steps (any combination in one step; setup first, then speech, then interaction):
-//   { chars: ['buddy','friend'] }     who is on stage
-//   { who: 'friend' }                 speaker for this step (default: first on stage)
-//   { mood, anim, wear, unwear, sfx, fx: 'rain'|'snow'|'sun'|'night'|null }
-//   { prop: '🥛' | null, propFx: 'drop' | 'toBuddy' | 'toMe' }
-//   { n: 'narrator line' }  { c: 'character line' }  { all: 'everyone says' }
-//   { tap: 3, taps: ['Mmm...'] }      tap the character N times
-//   { tapProp: true, hint: '...' }    tap the prop
-//   { choice: [{ e|v, t, then: [...] }] }
-//   { say: { t, e|v, key } }          microphone practice
-//   { wait: ms }
+// to say (picture bubbles with audio preview for pre-readers), and practices speaking.
 
 import { h } from '../core/util.js';
 import { store } from '../core/store.js';
 import { playSfx, sfx } from '../core/sfx.js';
-import { choose, visual, pointAt, flyTo, wiggle, burstAt } from '../core/ui.js';
+import { choose, visual, renderIcon, pointAt, flyTo, wiggle, burstAt } from '../core/ui.js';
 import { Buddy, friendOf, friend2Of, fill, sayAll } from '../characters.js';
 import { W } from '../content/vocab.js';
 import { practice } from './say.js';
@@ -30,7 +18,6 @@ export default async function talk(ctx, act) {
   const bottom = h('div', { class: 'talk-bottom' });
   wrap.append(h('div', { class: 'talk-row' }, castRow, propBox), bottom);
   ctx.stage.append(wrap);
-  // shrink the friends a little while choices / the microphone are showing
   new MutationObserver(() => wrap.classList.toggle('busy', bottom.childElementCount > 0)).observe(bottom, { childList: true });
 
   const me = store.settings.buddy;
@@ -46,6 +33,7 @@ export default async function talk(ctx, act) {
     list.forEach((a, i) => {
       const id = resolve(a);
       const b = new Buddy(id, { size: list.length > 2 ? 'm' : list.length > 1 ? 'ml' : 'l' });
+      b._customTap = true;
       cast[id] = b;
       castRow.append(b.el);
       setTimeout(() => b.el.classList.add('enter'), i * 180);
@@ -160,7 +148,18 @@ export default async function talk(ctx, act) {
     const opts = s.choice;
     const btns = opts.map((o) => {
       const v = o.v ? W[o.v] : { e: o.e };
-      return h('button', { class: 'choice pop-in', type: 'button' }, visual(v, { char: o.char || me }), h('div', { class: 'choice-text' }, fill(o.t)));
+      const previewBtn = h('span', {
+        class: 'choice-say',
+        role: 'button',
+        'aria-label': 'Hear option',
+        onClick: (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          sfx.tap();
+          speak(fill(o.t, 'say'), { voice: 'kid', pitch: 1.15, rate: 0.95 }).catch(() => {});
+        },
+      }, renderIcon('soundSmall'));
+      return h('button', { class: 'choice pop-in', type: 'button' }, previewBtn, visual(v, { char: o.char || me }), h('div', { class: 'choice-text' }, fill(o.t)));
     });
     bottom.replaceChildren(h('div', { class: 'choices-row n' + btns.length }, ...btns));
     const prompt = s.prompt;
@@ -171,8 +170,7 @@ export default async function talk(ctx, act) {
     btns.forEach((b) => b !== picked && b.classList.add('fade'));
     picked.classList.add('picked');
     sfx.pop();
-    // the child's line, spoken in a light "kid" voice
-    await ctx.say({ say: (t) => speak(fill(t, 'say'), { pitch: 1.85, rate: 1 }) }, o.t);
+    await ctx.say({ say: (t) => speak(fill(t, 'say'), { voice: 'kid', pitch: 1.15, rate: 1 }) }, o.t);
     await ctx.wait(250);
     bottom.replaceChildren();
     if (o.then) await run(o.then);
@@ -181,4 +179,3 @@ export default async function talk(ctx, act) {
   await run(act.steps);
   ctx.fx(null);
 }
-

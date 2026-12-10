@@ -1,11 +1,12 @@
-// SAY: listen to the friend, then tap the microphone and say it.
+// SAY: listen to the friend, then automatically start listening (or tap mic early).
 // Pronunciation is checked loosely; after two tries we always praise.
 
 import { h, pick } from '../core/util.js';
 import { store } from '../core/store.js';
+import { FAST } from '../core/speech.js';
 import { sfx } from '../core/sfx.js';
 import { hear, stopListening } from '../core/mic.js';
-import { visual, pointAt, burstAt } from '../core/ui.js';
+import { visual, renderIcon, burstAt } from '../core/ui.js';
 import { fill } from '../characters.js';
 import { W } from '../content/vocab.js';
 
@@ -15,25 +16,32 @@ export async function practice(ctx, buddy, item, host) {
   const useMic = store.settings.mic !== false;
   const pic = h('button', { class: 'say-pic', type: 'button', 'aria-label': 'listen' }, visual(v), h('div', { class: 'say-text' }, fill(item.t)));
   const level = h('i', { class: 'mic-level' });
-  const mic = h('button', { class: 'mic-btn', type: 'button', 'aria-label': 'microphone' }, level, h('span', { class: 'emo' }, useMic ? '🎤' : '👂'));
+  const mic = h('button', { class: 'mic-btn', type: 'button', 'aria-label': 'microphone' }, level, renderIcon(useMic ? 'mic' : 'ear'));
   const box = h('div', { class: 'say-box pop-in' }, pic, mic);
   host.replaceChildren(box);
-  pic.addEventListener('click', () => ctx.talk(buddy, item.t, { rate: 0.85 }));
+  pic.addEventListener('click', () => ctx.talk(buddy, item.t, { rate: 0.92 }));
   ctx.onDispose(stopListening);
 
-  await ctx.say(buddy, item.t, { rate: 0.85 });
+  await ctx.say(buddy, item.t, { rate: 0.92 });
   for (let attempt = 1; attempt <= 2; attempt++) {
     await ctx.say(buddy, attempt === 1 ? 'Your turn!' : "Let's try again!");
-    if (attempt === 2) await ctx.say(buddy, item.t, { rate: 0.8 });
-    ctx.setPrompt(() => buddy.say(item.t, { rate: 0.85 }));
+    if (attempt === 2) await ctx.say(buddy, item.t, { rate: 0.9 });
+    ctx.setPrompt(() => buddy.say(item.t, { rate: 0.92 }));
 
     if (useMic) {
       mic.classList.add('ready');
-      let stopHand = pointAt(mic);
-      const nudge = ctx.nudge([() => (stopHand = pointAt(mic)), () => buddy.say(item.t, { rate: 0.85 })], 7000);
-      await ctx.$(new Promise((r) => mic.addEventListener('click', r, { once: true })));
-      nudge.stop();
-      stopHand?.();
+      if (FAST) {
+        // Test mode (?fast) waits for explicit click on .mic-btn.ready
+        await ctx.$(new Promise((r) => mic.addEventListener('click', r, { once: true })));
+      } else {
+        // Real 5-year-olds start speaking right after "Your turn!" — auto-start after a short breath (or tap early)
+        await ctx.$(
+          Promise.race([
+            new Promise((r) => mic.addEventListener('click', r, { once: true })),
+            ctx.wait(380),
+          ]),
+        );
+      }
       mic.classList.remove('ready');
       sfx.click();
     }
@@ -52,7 +60,7 @@ export async function practice(ctx, buddy, item, host) {
 
     if (res.ok) {
       sfx.ding();
-      burstAt(pic, { emojis: ['⭐', '🌟', '💖'], n: 10 });
+      burstAt(pic);
       buddy.setMood('joy');
       buddy.play('jump');
       await ctx.say(buddy, pick(['Great job!', 'Wow! Very good!', 'Perfect!', 'Yay! You did it!']));

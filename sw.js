@@ -1,9 +1,8 @@
 // Offline support. Network first (so updates arrive right away),
 // falling back to the cache when there is no internet.
 
-// Each app on the same GitHub Pages site needs its own cache prefix.
 const PREFIX = 'taeri-english-';
-const CACHE = PREFIX + 'v3';
+const CACHE = PREFIX + 'v4';
 const CORE = [
   './',
   'index.html',
@@ -13,6 +12,7 @@ const CORE = [
   'assets/icon-180.png',
   'assets/icon-192.png',
   'assets/icon-512.png',
+  'assets/audio/manifest.json',
   'js/main.js',
   'js/characters.js',
   'js/core/util.js',
@@ -21,12 +21,15 @@ const CORE = [
   'js/core/sfx.js',
   'js/core/mic.js',
   'js/core/ui.js',
+  'js/core/art.js',
   'js/core/drag.js',
   'js/core/nav.js',
   'js/core/cancel.js',
   'js/content/vocab.js',
   'js/content/units.js',
   'js/screens/home.js',
+  'js/screens/closet.js',
+  'js/screens/stickers.js',
   'js/screens/play.js',
   'js/screens/parent.js',
   'js/activities/index.js',

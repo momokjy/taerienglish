@@ -4,7 +4,7 @@
 import { h, rand } from '../core/util.js';
 import { sfx } from '../core/sfx.js';
 import { draggable, springBack } from '../core/drag.js';
-import { dragHint, burst, markAnswer } from '../core/ui.js';
+import { dragHint, burst, markAnswer, renderIcon } from '../core/ui.js';
 import { ZONES } from '../characters.js';
 
 function spawnDirt(buddy, zone, kind, n = kind === 'germ' ? 5 : 7) {
@@ -33,6 +33,7 @@ function spawnDirt(buddy, zone, kind, n = kind === 'germ' ? 5 : 7) {
 
 export default async function scrub(ctx, act) {
   const { buddy, main } = ctx.layout({ size: 'xl', forceSvg: true });
+  buddy._customTap = true;
   main.classList.add('scrub-main');
   const bar = h('div', { class: 'progress' }, h('i'));
   const slot = h('div', { class: 'tool-slot' });
@@ -43,7 +44,7 @@ export default async function scrub(ctx, act) {
     ctx.dots(ti, act.tasks.length);
     const dirt = spawnDirt(buddy, task.zone, task.dirt || 'mud');
     markAnswer(buddy.art, task.zone);
-    const tool = h('div', { class: 'tool', role: 'button', 'aria-label': 'tool' }, h('span', { class: 'emo' }, task.tool));
+    const tool = h('div', { class: 'tool', role: 'button', 'aria-label': 'tool' }, renderIcon(task.tool));
     slot.replaceChildren(tool);
     const fillEl = bar.querySelector('i');
     fillEl.style.width = '0%';
@@ -114,7 +115,7 @@ export default async function scrub(ctx, act) {
     springBack(tool);
     dirt.forEach((el) => el.remove());
     const p = buddy.zonePoint(task.zone);
-    burst(p.x, p.y, { emojis: ['✨', '⭐', '💎'], n: 10 });
+    burst(p.x, p.y, { n: 10 });
     sfx.sparkle();
     buddy.setMood('joy');
     buddy.play('jump');
